@@ -58,3 +58,12 @@ describe('years with one skill, from the resume', () => {
     expect(skillYearsFromResume(sections, ['flutter', 'dart'])).toBeUndefined();
   });
 });
+
+describe('availability on the resume', () => {
+  it('reads it as the notice period', async () => {
+    const { noticeFromResume } = await import('../src/engine/engine');
+    expect(noticeFromResume('(UAE Golden Visa Holder • No sponsorship required • Immediate Joiner)')).toBe('Immediately');
+    expect(noticeFromResume('Notice period: 30 days')).toBe('30 days');
+    expect(noticeFromResume('Senior Android Engineer')).toBeUndefined();
+  });
+});

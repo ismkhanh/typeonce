@@ -12,6 +12,7 @@ import {
   STANDARD_FACTS,
   factMentions,
   skillYears,
+  isYesNoQuestion,
   similarity,
   standardFor,
 } from '../shared/matcher';
@@ -150,6 +151,10 @@ export class Engine {
 
   /** For choice fields, map the value to one of the options. */
   private async finishWithValue(s: FieldSignals, fact: Fact, value: string, tier: 1 | 2 | 3, sourceLabel: string, inference: Inference): Promise<Suggestion> {
+    // "Can you join immediately?" with a notice period of "Immediately": answer the question.
+    if (!s.options.length && fact.key === 'notice_period' && isYesNoQuestion(s) && /immediate/i.test(value) && /immediate/i.test(fieldText(s))) {
+      value = 'Yes, I can join immediately.';
+    }
     let finalValue = value;
     let finalInference = inference;
     if (s.options.length) {
@@ -501,6 +506,15 @@ export class Engine {
       summary: parsed.basics.summary,
     };
     const facts = factsFromResume(legacy);
+    // Availability written on the resume ("Immediate Joiner", "Notice period: 30 days") is the
+    // notice period. It often shares a line with visa words, which are hidden from AI, so it is
+    // read here, in code, before anything else can drop it.
+    const notice = noticeFromResume(text);
+    const savedByUser = (await this.vault.facts()).some((f) => f.key === 'notice_period' && f.source === 'user');
+    if (notice && !savedByUser) {
+      const std = STANDARD_FACTS.find((f) => f.key === 'notice_period')!;
+      facts.push({ key: std.key, label: std.label, value: notice, aliases: std.aliases, kind: 'fact', sensitive: false, source: 'resume' } as (typeof facts)[number]);
+    }
     for (const f of facts) await this.vault.upsertFact(f);
 
     return {
@@ -542,4 +556,11 @@ export function vaultIndex(facts: Fact[]): string {
     groups.set(name, g);
   }
   return [...groups].map(([name, g]) => `Section "${name}": ${g.hint}\n${g.lines.join('\n')}`).join('\n\n');
+}
+
+/** "Immediate Joiner", "Available immediately", "Notice period: 30 days" from the resume text. */
+export function noticeFromResume(text: string): string | undefined {
+  if (/\b(immediate joiner|immediately available|available immediately|available to (join|start) immediately|can (join|start) immediately)\b/i.test(text)) return 'Immediately';
+  const m = text.match(/notice period\s*[:\-–]?\s*(\d{1,3}\s*(?:days?|weeks?|months?))/i);
+  return m ? m[1].replace(/\s+/g, ' ') : undefined;
 }
