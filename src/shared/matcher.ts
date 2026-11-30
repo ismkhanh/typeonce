@@ -36,7 +36,7 @@ export const STANDARD_FACTS: StandardFact[] = [
   { key: 'current_company', label: 'Current company', aliases: ['current company', 'current employer', 'employer', 'present employer'], autocomplete: ['organization'], pattern: /current (company|employer)|present employer/ },
   { key: 'years_experience', label: 'Years of experience', aliases: ['years of experience', 'total experience', 'total years of experience', 'how many years of experience', 'experience in years'], pattern: /years? of (professional |relevant |total )?experience|total experience|experience in years/ },
   { key: 'skills', label: 'Key skills', aliases: ['skills', 'key skills', 'technical skills', 'tech stack', 'core skills'], pattern: /\bskills\b|tech stack/ },
-  { key: 'notice_period', label: 'Notice period', aliases: ['notice period', 'how soon can you start', 'how soon can you join', 'earliest start date', 'availability to start', 'when can you start', 'when can you join', 'joining time'], pattern: /notice period|how soon|earliest start|when can you (start|join)|availability to (start|join)|joining time/ },
+  { key: 'notice_period', label: 'Notice period', aliases: ['notice period', 'how soon can you start', 'how soon can you join', 'earliest start date', 'availability to start', 'when can you start', 'when can you join', 'joining time'], pattern: /notice period|how soon|earliest start|when can you (start|join)|availability to (start|join)|joining time|join immediately|start immediately|immediate joiner|available to (start|join)/ },
   { key: 'education', label: 'Highest education', aliases: ['highest education', 'highest degree', 'degree', 'education level', 'qualification'], pattern: /highest (degree|education|qualification)|education level/ },
   { key: 'university', label: 'University', aliases: ['university', 'college', 'school', 'institution'], pattern: /\buniversity\b|\bcollege\b|\binstitution\b/ },
   { key: 'summary', label: 'Professional summary', kind: 'answer', aliases: ['summary', 'professional summary', 'about you', 'tell us about yourself', 'about me'], pattern: /professional summary|tell us about yourself|about (you|me)\b/ },
@@ -211,8 +211,18 @@ export function factMentions(f: Fact, words: string[]): boolean {
   return words.some((w) => new RegExp(`\\b${w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`).test(hay));
 }
 
+/**
+ * "Can you join immediately?", "Are you willing to relocate?": a yes/no question about the
+ * person. Only they know the answer, so it is never written by AI, even in a big text box.
+ */
+export function isYesNoQuestion(s: FieldSignals): boolean {
+  const label = normalize(s.label || s.ariaLabel || s.placeholder);
+  return /^(can|could|are|do|does|did|have|has|will|would|were|was|should|is) (you|your)\b/.test(label);
+}
+
 export function isOpenQuestion(s: FieldSignals): boolean {
   if (s.isMessageComposer || s.tag === 'select' || s.tag === 'radio') return false;
+  if (isYesNoQuestion(s)) return false;
   const text = fieldText(s);
   if (OPEN_QUESTION.test(text)) return true;
   const longField = s.tag === 'textarea' || s.tag === 'contenteditable' || (s.maxLength ?? 0) > 300;

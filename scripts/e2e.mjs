@@ -237,6 +237,15 @@ try {
   check('years with Kotlin worked out from jobs that mention it, shown first', p?.value === '3' && /Estimate: about 3 years/.test(p?.text ?? '') && /ChatWorks/.test(p?.text ?? '') && (await nimbus.inputValue('#kt')) === '', p?.text?.split('\n').slice(1, 3).join(' / '));
   await nimbus.screenshot({ path: join(shots, '5e-skill-years.png') });
 
+  // "Can you join immediately?" in a big text box: a fact about the person, never written by AI.
+  await nimbus.evaluate(() => {
+    const l = document.createElement('label'); l.htmlFor = 'imm'; l.textContent = 'Can you join immediately?';
+    const t = document.createElement('textarea'); t.id = 'imm'; t.rows = 3;
+    document.querySelector('form')?.append(l, t);
+  });
+  p = await fill(nimbus, '#imm');
+  check('"Can you join immediately?" uses the saved notice period, not a written guess', p?.value === '30 days', p?.value ?? p?.text?.split('\n').slice(-1)[0]);
+
   // A modal <dialog> (as on LinkedIn's Easy Apply) sits on the top layer: the card must go inside it.
   await nimbus.evaluate(() => {
     const d = document.createElement('dialog');

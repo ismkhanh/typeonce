@@ -218,11 +218,13 @@ export class Engine {
     if (!resume && !usable.length) {
       return { status: 'empty', inference: 'none', message: 'Import your resume in the TypeOnce side panel first, so I have something true to write from.' };
     }
-    const limit = s.maxLength && s.maxLength > 0 ? Math.min(s.maxLength, 2500) : 1200;
+    // Short by default: answer what is asked, nothing more. A field's own limit can only lower it.
+    const limit = s.maxLength && s.maxLength > 0 ? Math.min(s.maxLength, 700) : 700;
     const job = page.jobTitle || page.company ? `${page.jobTitle ?? 'this role'}${page.company ? ` at ${page.company}` : ''}` : 'this role';
     const raw = [
       'You help a job seeker answer one question on a job application.',
       'Write in the first person, as the candidate. Be specific and honest: use only the facts below, never invent employers, numbers or skills.',
+      'Answer exactly the question asked, in 2 to 4 sentences. Do not add facts the question does not ask about (availability, relocation, salary, remote work).',
       'Tie the answer to what the job post asks for. Plain text, no greeting, no sign-off, no headings.',
       `Stay under ${limit} characters.`,
       'Some personal details are hidden as tokens like [NAME] or [EMAIL]. Keep any token exactly as written; never guess what it hides.',
