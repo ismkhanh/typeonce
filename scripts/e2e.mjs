@@ -210,6 +210,15 @@ try {
   check('picking a job fills title, company, dates and bullets', /Senior Android Engineer, RideNow \(ride hailing\) \(2022 \u2013 Present\)/.test(p?.value ?? '') && /Mentored 4 engineers/.test(p?.value ?? ''), p?.value?.split('\n')[0]);
   check('job inserted into the box', (await nimbus.inputValue('#exp-desc')).includes('Led the login and account security'));
 
+  // A salary question asked as a big text box: private, never written by AI.
+  await nimbus.evaluate(() => {
+    const l = document.createElement('label'); l.htmlFor = 'sal'; l.textContent = 'What is your annual salary expectation?';
+    const t = document.createElement('textarea'); t.id = 'sal'; t.rows = 4;
+    document.querySelector('form')?.append(l, t);
+  });
+  p = await fill(nimbus, '#sal');
+  check('salary asked as an open question is never written by AI', /private, so no AI writes it/.test(p?.text ?? '') && (await nimbus.inputValue('#sal')) === '', p?.text?.split('\n').slice(-1)[0]);
+
   // A modal <dialog> (as on LinkedIn's Easy Apply) sits on the top layer: the card must go inside it.
   await nimbus.evaluate(() => {
     const d = document.createElement('dialog');

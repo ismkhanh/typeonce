@@ -176,7 +176,7 @@ export async function runTask(task: Task, prompt: string, opts: RunOptions = {})
         },
         promptOptions,
       },
-    } as Parameters<typeof getGenerativeModel>[1]);
+    } as Parameters<typeof getGenerativeModel>[1], { timeout: CLOUD_TIMEOUT_MS });
     const result = await model.generateContent(prompt);
     const text = result.response.text().trim();
     // Thinking models can spend the whole token budget thinking and return nothing.
@@ -205,6 +205,9 @@ export async function runTask(task: Task, prompt: string, opts: RunOptions = {})
   }
   return call(route.mode, cloudModels(route.cloud)[0]);
 }
+
+/** A busy cloud model gives up after this long, so the next one (or Gemini Nano) can answer. */
+const CLOUD_TIMEOUT_MS = 15000;
 
 /** The cloud models to try, best first. All work without billing. */
 function cloudModels(kind: 'strong' | 'fast'): string[] {

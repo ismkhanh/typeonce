@@ -85,7 +85,7 @@ async function run() {
   }
   const signals = signalsFor(field);
   const page: PageContext = pageContext(field);
-  showLoading(field, signals.isMessageComposer ? 'Writing your message\u2026' : 'Looking in your Vault\u2026');
+  showLoading(field, signals.isMessageComposer ? 'Writing your message: Gemini in the cloud first, Gemini Nano if the cloud is busy\u2026' : 'Looking in your Vault\u2026');
   const res = await ask({ kind: 'suggest', signals, page });
   if (!res.ok) {
     showMessage(field, `Something went wrong: ${res.error}`);
@@ -98,7 +98,7 @@ async function run() {
     onInsert: (value) => insertValue(field, value),
     onPick: s.autoFill ? (value, label) => void fillNow(field, { status: 'found', value, sourceLabel: `From your Vault: ${label}`, inference: 'none', autoFill: true }, handlers) : undefined,
     onWrite: async () => {
-      showLoading(field, 'Writing a tailored answer\u2026');
+      showLoading(field, 'Writing a tailored answer: Gemini in the cloud first, Gemini Nano if the cloud is busy\u2026');
       const w = await ask({ kind: 'suggest', signals, page, mode: 'write' });
       if (!w.ok) return showMessage(field, `Something went wrong: ${w.error}`);
       const ws = w.suggestion!;

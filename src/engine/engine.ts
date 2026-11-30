@@ -8,6 +8,7 @@ import {
   isOpenQuestion,
   matchWithoutAI,
   patternKey,
+  STANDARD_FACTS,
   similarity,
   standardFor,
 } from '../shared/matcher';
@@ -67,6 +68,18 @@ export class Engine {
     const m = matchWithoutAI(s, facts);
     if (m) {
       return this.finishWithValue(s, m.fact, m.value, m.tier, m.derivedFrom ? `Worked out from: ${m.derivedFrom}` : `From your Vault: ${m.fact.label}`, 'none');
+    }
+
+    // Private questions (salary, visa, date of birth...) are never written by AI, even when
+    // they are asked as an open question. The user types them once and saves them.
+    const privateKey = patternKey(s);
+    const privateStd = privateKey ? STANDARD_FACTS.find((f) => f.key === privateKey && f.sensitive) : undefined;
+    if (privateStd) {
+      return {
+        status: 'empty',
+        inference: 'none',
+        message: `Not in your Vault yet. ${privateStd.label} is private, so no AI writes it. Type your answer once. A "Save to TypeOnce" button appears, and it is filled for you next time, after you confirm.`,
+      };
     }
 
     // Open questions get a written answer, not a saved value.
