@@ -210,6 +210,27 @@ try {
   check('picking a job fills title, company, dates and bullets', /Senior Android Engineer, RideNow \(ride hailing\) \(2022 \u2013 Present\)/.test(p?.value ?? '') && /Mentored 4 engineers/.test(p?.value ?? ''), p?.value?.split('\n')[0]);
   check('job inserted into the box', (await nimbus.inputValue('#exp-desc')).includes('Led the login and account security'));
 
+  // A modal <dialog> (as on LinkedIn's Easy Apply) sits on the top layer: the card must go inside it.
+  await nimbus.evaluate(() => {
+    const d = document.createElement('dialog');
+    d.id = 'modal';
+    d.innerHTML = '<form method="dialog"><label for="dlg-email">Email address</label><input id="dlg-email" type="text" style="width:400px"></form>';
+    document.body.append(d);
+    d.showModal();
+  });
+  p = await fill(nimbus, '#dlg-email');
+  const inDialog = await nimbus.evaluate(() => {
+    const host = document.querySelector('typeonce-ui');
+    const card = host?.shadowRoot?.querySelector('.card');
+    if (!host || !card) return 'no card';
+    const r = card.getBoundingClientRect();
+    const hit = document.elementFromPoint(r.left + r.width / 2, r.top + 12);
+    return host.closest('dialog') && hit === host ? 'ok' : `parent=${host.parentElement?.tagName} hit=${hit?.tagName}`;
+  });
+  check('inside a modal dialog the card is on top and clickable', inDialog === 'ok' && (await nimbus.inputValue('#dlg-email')) === 'jordan.rivera@example.com', inDialog);
+  await nimbus.screenshot({ path: join(shots, '5d-modal-dialog.png') });
+  await nimbus.evaluate(() => (document.getElementById('modal')).close());
+
   p = await fill(nimbus, '#city');
   check('a site that blocks filling gets the value with Copy', /did not accept/.test(p?.text ?? '') && p?.value === 'Dubai' && (await nimbus.inputValue('#city')) === '', p?.text?.split('\n').slice(0, 2).join(' / '));
   await nimbus.screenshot({ path: join(shots, '5c-blocked-copy.png') });

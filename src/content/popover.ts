@@ -51,15 +51,50 @@ function el<K extends keyof HTMLElementTagNameMap>(tag: K, cls?: string, text?: 
 let host: HTMLElement | null = null;
 let root: ShadowRoot | null = null;
 
-function shadow(): ShadowRoot {
-  if (root && host?.isConnected) return root;
+/**
+ * Where the card must live to be seen and clicked. Sites like LinkedIn open forms in a modal
+ * <dialog>: Chrome draws it on the top layer, above every z-index, and makes the rest of the
+ * page inert. So inside an open dialog or popover, the card goes into that element.
+ */
+function layerFor(anchor?: Element | null): Element {
+  if (!anchor) return host?.parentElement ?? document.documentElement;
+  const dialog = anchor.closest('dialog[open]');
+  if (dialog) return dialog;
+  try {
+    const pop = anchor.closest(':popover-open');
+    if (pop) return pop;
+  } catch {
+    // :popover-open is not supported: fall through.
+  }
+  return document.documentElement;
+}
+
+function shadow(anchor?: Element | null): ShadowRoot {
+  const parent = layerFor(anchor);
+  if (root && host?.isConnected) {
+    if (host.parentElement !== parent) parent.append(host);
+    return root;
+  }
   host = document.createElement('typeonce-ui');
   root = host.attachShadow({ mode: 'open' });
   const style = el('style');
   style.textContent = CSS;
   root.append(style);
-  document.documentElement.append(host);
+  parent.append(host);
   return root;
+}
+
+/** Inside a dialog with a transform, "fixed" is measured from the dialog. Shift back to the screen. */
+function pin(node: HTMLElement, left: number, top: number) {
+  node.style.left = `${left}px`;
+  node.style.top = `${top}px`;
+  const r = node.getBoundingClientRect();
+  const dx = r.left - left;
+  const dy = r.top - top;
+  if (Math.abs(dx) > 1 || Math.abs(dy) > 1) {
+    node.style.left = `${left - dx}px`;
+    node.style.top = `${top - dy}px`;
+  }
 }
 
 /**
@@ -69,14 +104,17 @@ function shadow(): ShadowRoot {
 function place(card: HTMLElement, anchor: Element) {
   const r = anchor.getBoundingClientRect();
   const width = Math.min(card.classList.contains('filled') ? 320 : 360, window.innerWidth - 16);
-  card.style.left = `${Math.max(8, Math.min(r.left, window.innerWidth - width - 8))}px`;
+  const left = Math.max(8, Math.min(r.left, window.innerWidth - width - 8));
+  card.style.left = `${left}px`;
   card.style.top = `${r.bottom + 8}px`;
   card.style.visibility = 'hidden';
   requestAnimationFrame(() => {
     const h = card.getBoundingClientRect().height;
     const above = r.top - h - 8;
-    if (above >= 8) card.style.top = `${above}px`;
-    else if (r.bottom + 8 + h > window.innerHeight - 8) card.style.top = `${Math.max(8, window.innerHeight - h - 8)}px`;
+    let top = r.bottom + 8;
+    if (above >= 8) top = above;
+    else if (r.bottom + 8 + h > window.innerHeight - 8) top = Math.max(8, window.innerHeight - h - 8);
+    pin(card, left, top);
     card.style.visibility = 'visible';
   });
 }
@@ -87,7 +125,7 @@ export function closePopover() {
 
 function frame(anchor: Element, inference?: string, extraClass?: string): { card: HTMLElement; body: HTMLElement } {
   closePopover();
-  const r = shadow();
+  const r = shadow(anchor);
   const card = el('div', extraClass ? `card ${extraClass}` : 'card');
   card.setAttribute('role', 'dialog');
   card.setAttribute('aria-label', 'TypeOnce suggestion');
@@ -254,17 +292,16 @@ export function showFilled(anchor: Element, s: Suggestion, h: FilledHandlers) {
 }
 
 export function showChip(anchor: Element, label: string, onClick: () => void): () => void {
-  const r = shadow();
+  const r = shadow(anchor);
   r.querySelector('.chip')?.remove();
   const chip = el('button', 'chip', label);
   const rect = anchor.getBoundingClientRect();
-  chip.style.top = `${Math.max(4, rect.top - 34)}px`;
-  chip.style.left = `${Math.max(4, Math.min(rect.right - 160, window.innerWidth - 170))}px`;
   chip.onclick = () => {
     chip.remove();
     onClick();
   };
   r.append(chip);
+  pin(chip, Math.max(4, Math.min(rect.right - 160, window.innerWidth - 170)), Math.max(4, rect.top - 34));
   const timer = setTimeout(() => chip.remove(), 12000);
   return () => {
     clearTimeout(timer);
@@ -273,7 +310,7 @@ export function showChip(anchor: Element, label: string, onClick: () => void): (
 }
 
 export function toast(text: string, ms = 3500) {
-  const r = shadow();
+  const r = shadow(document.activeElement);
   r.querySelector('.toast')?.remove();
   const t = el('div', 'toast', text);
   t.setAttribute('role', 'status');
