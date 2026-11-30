@@ -45,3 +45,16 @@ describe('"Use when" hints', () => {
     expect(index).not.toMatch(/\[LINKEDIN_LINK\]/); // placeholder fields are not offered as answers
   });
 });
+
+describe('years with one skill, from the resume', () => {
+  it('adds up jobs that mention the skill, and gives nothing when none do', async () => {
+    const { skillYearsFromResume } = await import('../src/shared/skill-years');
+    const text = read('demo/sample-resume.txt');
+    const parsed = parseResumeText(text);
+    const sections = toVaultSections(parsed, buildRegistry(parsed, [], text));
+    const kotlin = skillYearsFromResume(sections, ['kotlin']);
+    expect(kotlin?.years).toBe('3');
+    expect(kotlin?.jobs.map((j) => j.title)).toEqual([expect.stringContaining('ChatWorks')]);
+    expect(skillYearsFromResume(sections, ['flutter', 'dart'])).toBeUndefined();
+  });
+});

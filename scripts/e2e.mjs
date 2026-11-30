@@ -226,7 +226,16 @@ try {
     document.querySelector('form')?.append(l, t);
   });
   p = await fill(nimbus, '#flutter');
-  check('years with one skill is asked, not guessed', /Only you know your years with flutter dart/.test(p?.text ?? '') && (await nimbus.inputValue('#flutter')) === '', p?.text?.split('\n').slice(-1)[0]);
+  check('years with one skill is asked, not guessed', /Cannot find this in your resume/.test(p?.text ?? '') && (await nimbus.inputValue('#flutter')) === '', p?.text?.split('\n').slice(-1)[0]);
+
+  await nimbus.evaluate(() => {
+    const l = document.createElement('label'); l.htmlFor = 'kt'; l.textContent = 'How many years of experience do you have with Kotlin?';
+    const t = document.createElement('input'); t.id = 'kt'; t.type = 'text';
+    document.querySelector('form')?.append(l, t);
+  });
+  p = await fill(nimbus, '#kt');
+  check('years with Kotlin worked out from jobs that mention it, shown first', p?.value === '3' && /Estimate: about 3 years/.test(p?.text ?? '') && /ChatWorks/.test(p?.text ?? '') && (await nimbus.inputValue('#kt')) === '', p?.text?.split('\n').slice(1, 3).join(' / '));
+  await nimbus.screenshot({ path: join(shots, '5e-skill-years.png') });
 
   // A modal <dialog> (as on LinkedIn's Easy Apply) sits on the top layer: the card must go inside it.
   await nimbus.evaluate(() => {

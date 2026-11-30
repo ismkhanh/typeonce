@@ -122,7 +122,7 @@ async function run() {
 
   // Fill right away when there is one clear value that is not sensitive. Lists, sensitive
   // answers and recruiter messages are always shown first.
-  if (s.autoFill && s.value && !s.sensitive && (s.status === 'found' || s.status === 'written')) return fillNow(field, s, handlers);
+  if (s.autoFill && s.value && !s.sensitive && !s.check && (s.status === 'found' || s.status === 'written')) return fillNow(field, s, handlers);
   showSuggestion(field, s, handlers);
 }
 

@@ -1,6 +1,7 @@
 // The engine: decides what to suggest for a field, writes answers and messages, saves new facts.
 // It runs in the offscreen AI host (for the content script) and in the side panel.
 import { buildMask, dropSensitiveLines, mask, unmask } from '../shared/mask';
+import { skillYearsFromResume } from '../shared/skill-years';
 import {
   ALIAS_THRESHOLD,
   chooseOption,
@@ -68,10 +69,18 @@ export class Engine {
     if (skill) {
       const m = matchWithoutAI(s, facts.filter((f) => f.key !== 'years_experience' && factMentions(f, skill)));
       if (m && !m.derivedFrom) return this.finishWithValue(s, m.fact, m.value, m.tier, `From your Vault: ${m.fact.label}`, 'none');
+      // Worked out from jobs that mention the skill. Always shown first, never filled right away.
+      const est = skillYearsFromResume(sections, skill);
+      if (est) {
+        const list = est.jobs.map((j) => `${j.title} (${j.from} \u2013 ${j.to})`).join('; ');
+        const estFact: Fact = { id: 'estimate', key: 'skill_years', label: `Years with ${skill.join(' ')}`, value: est.years, aliases: [], kind: 'fact', sensitive: false, source: 'resume', updatedAt: 0 };
+        const r = await this.finishWithValue(s, estFact, est.years, 2, `Worked out from your resume: ${est.terms.join(' or ')} appears in ${list}. Overlapping jobs are counted once.`, 'none');
+        return { ...r, check: `Estimate: about ${est.years} years, from the jobs below. Check it, then save your own number if it is different.` };
+      }
       return {
         status: 'empty',
         inference: 'none',
-        message: `Not in your Vault yet. Only you know your years with ${skill.join(' ')}, so TypeOnce will not guess. Type the number once. A "Save to TypeOnce" button appears, so it is ready next time.`,
+        message: `Cannot find this in your resume: no job mentions ${skill.join(' or ')} with dates. Only you know this number, so TypeOnce will not guess. Type it once. A "Save to TypeOnce" button appears, so it is ready next time.`,
       };
     }
 

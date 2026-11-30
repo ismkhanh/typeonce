@@ -99,6 +99,8 @@ export interface Suggestion {
   offerTemplateSave?: boolean;
   /** From settings: fill the field right away (with Undo) instead of showing the value first. */
   autoFill?: boolean;
+  /** An estimate the user must check: shown first with this note, never filled right away. */
+  check?: string;
 }
 
 export interface LogEntry {

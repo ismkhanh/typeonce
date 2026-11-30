@@ -196,6 +196,7 @@ export function showSuggestion(anchor: Element, s: Suggestion, h: PopoverHandler
     body.append(el('p', 'msg', s.message ?? 'Nothing to suggest here.'));
     return;
   }
+  if (s.check) body.append(el('div', 'warn', s.check));
   if (opts.blocked) body.append(el('div', 'warn', 'This site did not accept the text. Press Copy, then paste it into the field (Ctrl+V or \u2318V).'));
   if (s.sensitive) body.append(el('div', 'warn', 'Sensitive answer. Check it before you insert.'));
   const ta = el('textarea');
