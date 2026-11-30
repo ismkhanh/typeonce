@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>TypeOnce</title>
+    <link rel="stylesheet" href="sidepanel.css" />
+  </head>
+  <body>
+    <header>
+      <h1>TypeOnce</h1>
+      <p class="tag">Type it once. Your data stays yours.</p>
+      <nav role="tablist">
+        <button role="tab" data-tab="setup" aria-selected="true">Setup</button>
+        <button role="tab" data-tab="vault">Vault</button>
+        <button role="tab" data-tab="templates">Templates</button>
+        <button role="tab" data-tab="privacy">Privacy log</button>
+      </nav>
+    </header>
+
+    <main>
+      <section id="tab-setup" role="tabpanel">
+        <div class="card">
+          <h2>1. AI status</h2>
+          <p id="firebase-status" class="status">Checking Firebase&hellip;</p>
+          <p id="nano-status" class="status">Checking Gemini Nano&hellip;</p>
+          <p id="token-status" class="status">Checking App Check&hellip;</p>
+          <label class="hint" for="token-input">App Check debug token (Firebase console: Security &gt; App Check &gt; Apps &gt; &#8942; &gt; Manage debug tokens)</label>
+          <div class="row">
+            <input id="token-input" type="password" autocomplete="off" placeholder="Paste your debug token" />
+            <button id="token-save">Save token</button>
+          </div>
+          <div class="row">
+            <button id="nano-download" class="primary" hidden>Download Gemini Nano</button>
+            <button id="test-ai">Test AI</button>
+          </div>
+          <p id="test-result" class="hint"></p>
+        </div>
+
+        <div class="card">
+          <h2>2. Import your resume</h2>
+          <p class="hint">PDF or text. Code reads it; Gemini Nano only checks lines the rules are unsure of, with your details replaced by placeholders.</p>
+          <input id="resume-file" type="file" accept=".pdf,.txt,.md,text/plain,application/pdf" />
+          <label class="hint" for="resume-name">Your name. Every AI sees it only as [NAME].</label>
+          <input id="resume-name" placeholder="Filled in after you choose a file" autocomplete="off" />
+          <textarea id="resume-text" rows="5" placeholder="Or paste your resume text here"></textarea>
+          <div class="row"><button id="resume-import" class="primary">Import</button></div>
+          <p id="resume-result" class="hint"></p>
+        </div>
+
+        <div class="card">
+          <h2>3. Use it</h2>
+          <div class="shortcut">
+            <span>Your shortcut</span>
+            <kbd id="shortcut-key">Alt+J</kbd>
+            <button id="shortcut-change">Change</button>
+          </div>
+          <ol class="steps">
+            <li>Click a field on any job application.</li>
+            <li>Press your shortcut, or right-click and pick <em>Fill with TypeOnce</em>.</li>
+            <li>TypeOnce reads the field's label, placeholder and nearby text, finds the answer and fills it. Check it, or press <em>Undo</em>.</li>
+            <li>If a site blocks filling, you get the answer with a <em>Copy</em> button. TypeOnce never submits for you.</li>
+          </ol>
+          <label class="check"><input id="auto-fill" type="checkbox" checked /> Fill right away (turn off to see each answer first)</label>
+        </div>
+      </section>
+
+      <section id="tab-vault" role="tabpanel" hidden>
+        <div class="vault-head">
+          <input id="vault-search" type="search" placeholder="Search your Vault: phone, careem, degree&hellip;" aria-label="Search your Vault" />
+          <p id="vault-stats" class="hint"></p>
+        </div>
+
+        <div class="card ask">
+          <h2>Try a form question</h2>
+          <p class="hint">Type a field the way a form asks it. See what TypeOnce would fill, from where, and which AI it used.</p>
+          <div class="row">
+            <input id="ask-input" placeholder="e.g. Mobile number, Graduation year" />
+            <button id="ask-go" class="primary">Try</button>
+          </div>
+          <div id="ask-result"></div>
+        </div>
+
+        <div id="sections"></div>
+
+        <div class="card">
+          <h2>Add a section</h2>
+          <p class="hint">For anything your resume does not have. Keys are made for you, for example <code>open_source_name</code>.</p>
+          <input id="new-section-title" placeholder="Section name, e.g. Open source" />
+          <div class="usewhen standalone"><span class="uw">Use when</span><input id="new-section-hint" class="uw-text" placeholder="a form asks about open source work" /></div>
+          <div class="row"><button id="add-section" class="primary">Add section</button></div>
+        </div>
+        <div class="card">
+          <h2>Quick facts and saved answers</h2>
+          <p class="hint">The facts most forms ask for, and answers you saved from forms.</p>
+          <div class="grid2">
+            <input id="new-label" placeholder="Label, e.g. Notice period" />
+            <input id="new-value" placeholder="Value, e.g. 30 days" />
+          </div>
+          <label class="check"><input id="new-sensitive" type="checkbox" /> Sensitive (never sent to the cloud, always confirm)</label>
+          <div class="row"><button id="add-fact">Add</button></div>
+        </div>
+        <div id="facts"></div>
+      </section>
+
+      <section id="tab-templates" role="tabpanel" hidden>
+        <div class="card">
+          <h2>New template</h2>
+          <select id="tpl-purpose">
+            <option value="connect">Connection note (300 characters)</option>
+            <option value="inmail">Recruiter message</option>
+            <option value="followup">Follow-up</option>
+            <option value="referral">Referral ask</option>
+          </select>
+          <textarea id="tpl-body" rows="5" placeholder="Hi {{recruiter.firstName}}, I saw the {{job.title}} role at {{job.company}}..."></textarea>
+          <p class="hint">Placeholders: {{recruiter.firstName}}, {{recruiter.name}}, {{job.title}}, {{job.company}}, {{me.firstName}}, {{me.role}}, {{me.topSkill}}</p>
+          <div class="row"><button id="tpl-add" class="primary">Save template</button></div>
+        </div>
+        <div id="templates"></div>
+      </section>
+
+      <section id="tab-privacy" role="tabpanel" hidden>
+        <div class="card">
+          <h2>What counts as private</h2>
+          <p class="hint">Found by code before any AI runs. Gemini Nano and the cloud both see only the placeholder. Real values are put back on this laptop.</p>
+          <div id="pii-types"></div>
+        </div>
+        <div class="card">
+          <h2>Your private values</h2>
+          <div id="registry"></div>
+        </div>
+        <p class="hint">Every AI call, where it ran, and how many personal details were hidden first.</p>
+        <div id="log"></div>
+        <div class="card">
+          <h2>Your data</h2>
+          <div class="row">
+            <button id="export">Export Vault</button>
+            <button id="delete-all" class="danger">Delete everything</button>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <script type="module" src="sidepanel.js"></script>
+  </body>
+</html>
