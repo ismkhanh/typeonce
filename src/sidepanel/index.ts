@@ -1,5 +1,5 @@
 // Side panel: setup, resume import, the Vault, templates and the privacy log.
-import { debugToken, downloadNano, isConfigured, nanoAvailability, runTask } from '../engine/ai';
+import { checkAppCheck, debugToken, downloadNano, isConfigured, nanoAvailability, runTask } from '../engine/ai';
 import { Engine } from '../engine/engine';
 import { type PdfLink, type TextItem, itemsToText } from '../resume-parser';
 import { readPdf, setPdfWorker } from '../resume-parser/pdf';
@@ -96,6 +96,26 @@ $('nano-download').onclick = async () => {
     $('test-result').textContent = e instanceof Error ? e.message : String(e);
   }
   setTimeout(refreshStatus, 1500);
+};
+
+// The cloud only: long answers fall back to Gemini Nano when the cloud fails, and the SDK
+// does not say why. This shows the real error.
+$('test-cloud').onclick = async () => {
+  const out = $('test-result');
+  out.textContent = 'Checking App Check\u2026';
+  let app = '';
+  try {
+    app = await checkAppCheck();
+  } catch (e) {
+    app = `App Check failed: ${e instanceof Error ? e.message : String(e)}`;
+  }
+  out.textContent = `${app} Asking Gemini in the cloud\u2026`;
+  try {
+    const r = await runTask('testCloud', 'Reply with exactly one word: ready');
+    out.textContent = `${app} Cloud works: ${r.model} replied "${r.text}".`;
+  } catch (e) {
+    out.textContent = `${app} Cloud failed: ${e instanceof Error ? e.message : String(e)}`;
+  }
 };
 
 $('test-ai').onclick = async () => {

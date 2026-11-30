@@ -2,7 +2,7 @@
 // Every AI task has its own route. The config lives on the model, so each call makes a model
 // with the exact settings that task needs.
 import { initializeApp } from 'firebase/app';
-import { CustomProvider, initializeAppCheck } from 'firebase/app-check';
+import { type AppCheck, CustomProvider, getToken, initializeAppCheck } from 'firebase/app-check';
 import { type AI, GoogleAIBackend, InferenceMode, type ObjectSchema, Schema, getAI, getGenerativeModel } from 'firebase/ai';
 import { Vault } from '../shared/storage';
 import type { Inference } from '../shared/types';
@@ -32,6 +32,44 @@ export async function debugToken(): Promise<string | undefined> {
   return baked && !baked.startsWith('PASTE-') ? baked : undefined;
 }
 
+let appCheck: AppCheck | undefined;
+
+/**
+ * Asks App Check for a token, the same step every cloud call does first. Gemini Nano never
+ * needs one, so a wrong debug token only shows up on cloud calls.
+ */
+export async function checkAppCheck(): Promise<string> {
+  await getAIInstance();
+  if (!appCheck) return 'App Check is not set up.';
+  try {
+    const r = (await getToken(appCheck, true)) as { token: string; error?: Error };
+    if (r.error) return `App Check failed: ${r.error.message}${await exchangeReason()}`;
+    return 'App Check token OK.';
+  } catch (e) {
+    return `App Check failed: ${e instanceof Error ? e.message : String(e)}`;
+  }
+}
+
+/** The App Check server's own words for a failed debug-token exchange. */
+async function exchangeReason(): Promise<string> {
+  const token = await debugToken();
+  const f = CONFIG?.firebase as { projectId?: string; appId?: string; apiKey?: string } | undefined;
+  if (!token || !f?.projectId || !f.appId || !f.apiKey) return '';
+  try {
+    const res = await fetch(`https://content-firebaseappcheck.googleapis.com/v1/projects/${f.projectId}/apps/${f.appId}:exchangeDebugToken?key=${f.apiKey}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ debug_token: token }),
+    });
+    if (res.ok) return ' (a direct exchange worked, so try again)';
+    const body = (await res.json().catch(() => ({}))) as { error?: { message?: string; status?: string; details?: { reason?: string }[] } };
+    const reason = body.error?.details?.find((d) => d.reason)?.reason;
+    return ` Server says: ${res.status} ${body.error?.status ?? ''} ${body.error?.message ?? ''}${reason ? ` (${reason})` : ''}. App ID ${f.appId}, token ends in ${token.slice(-4)}.`;
+  } catch (e) {
+    return ` Direct check failed: ${e instanceof Error ? e.message : String(e)}`;
+  }
+}
+
 async function init(): Promise<AI> {
   if (!CONFIG || !isConfigured()) {
     throw new Error('Firebase is not set up yet. Add typeonce.config.json and rebuild (see README).');
@@ -44,7 +82,7 @@ async function init(): Promise<AI> {
   // App Check is required by Firebase AI Logic. Extension pages cannot load reCAPTCHA,
   // so this build uses a registered debug token, which the hackathon accepts.
   (self as unknown as { FIREBASE_APPCHECK_DEBUG_TOKEN: string }).FIREBASE_APPCHECK_DEBUG_TOKEN = token;
-  initializeAppCheck(app, {
+  appCheck = initializeAppCheck(app, {
     provider: new CustomProvider({
       getToken: () => Promise.reject(new Error('Only the App Check debug token is used in this build')),
     }),
@@ -73,7 +111,8 @@ export type Task =
   | 'personalLine'
   | 'writeAnswer'
   | 'draftOutreach'
-  | 'test';
+  | 'test'
+  | 'testCloud';
 
 interface Route {
   mode: InferenceMode;
@@ -94,6 +133,7 @@ export const ROUTES: Record<Task, Route> = {
   writeAnswer: { mode: InferenceMode.PREFER_IN_CLOUD, cloud: 'strong', maxOutputTokens: 900, why: 'Long input and long, strong writing; personal details are masked' },
   draftOutreach: { mode: InferenceMode.PREFER_IN_CLOUD, cloud: 'strong', maxOutputTokens: 600, why: 'Writing quality matters; personal details are masked' },
   test: { mode: InferenceMode.PREFER_ON_DEVICE, cloud: 'fast', maxOutputTokens: 32, why: 'Setup check' },
+  testCloud: { mode: InferenceMode.ONLY_IN_CLOUD, cloud: 'strong', maxOutputTokens: 32, why: 'Setup check: the cloud only, so its real error shows' },
 };
 
 export interface RunOptions {
@@ -104,6 +144,8 @@ export interface RunOptions {
 export interface RunResult {
   text: string;
   inference: Inference;
+  /** The cloud model this task would use. */
+  model: string;
 }
 
 export async function runTask(task: Task, prompt: string, opts: RunOptions = {}): Promise<RunResult> {
@@ -136,6 +178,7 @@ export async function runTask(task: Task, prompt: string, opts: RunOptions = {})
   } as Parameters<typeof getGenerativeModel>[1]);
   const result = await model.generateContent(prompt);
   return {
+    model: route.cloud === 'strong' ? CONFIG?.cloudModel || 'gemini-3.8-flash' : CONFIG?.fastCloudModel || 'gemini-3.5-flash-lite',
     text: result.response.text().trim(),
     inference: (result.response.inferenceSource as Inference | undefined) ?? 'in_cloud',
   };
