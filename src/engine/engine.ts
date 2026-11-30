@@ -212,7 +212,7 @@ export class Engine {
     return {
       status: 'written',
       value: fitTo(unmask(r.text, masked.entries), limit),
-      sourceLabel: r.inference === 'in_cloud' ? `Written by Gemini in the cloud. ${masked.count} personal details were hidden first.` : 'Written by Gemini Nano on this laptop.',
+      sourceLabel: r.inference === 'in_cloud' ? `Written by Gemini in the cloud. ${masked.count} personal details were hidden first.` : 'Written by Gemini Nano on this laptop, because the cloud could not be reached. Use Test cloud in the side panel to see why.',
       tier: 4,
       inference: r.inference,
       maskedCount: masked.count,

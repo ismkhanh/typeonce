@@ -168,7 +168,7 @@ export function showSuggestion(anchor: Element, s: Suggestion, h: PopoverHandler
   if (s.sourceLabel) body.append(el('p', 'src', s.sourceLabel));
   if (s.maskedPreview) {
     const d = el('details');
-    d.append(el('summary', undefined, 'What the cloud saw'), el('pre', undefined, s.maskedPreview));
+    d.append(el('summary', undefined, s.inference === 'in_cloud' ? 'What the cloud saw' : 'What the model saw (it stayed on this laptop)'), el('pre', undefined, s.maskedPreview));
     body.append(d);
   }
   const row = el('div', 'row');
@@ -222,7 +222,7 @@ export function showFilled(anchor: Element, s: Suggestion, h: FilledHandlers) {
   if (s.sourceLabel) body.append(el('p', 'src', s.sourceLabel));
   if (s.maskedPreview) {
     const d = el('details');
-    d.append(el('summary', undefined, 'What the cloud saw'), el('pre', undefined, s.maskedPreview));
+    d.append(el('summary', undefined, s.inference === 'in_cloud' ? 'What the cloud saw' : 'What the model saw (it stayed on this laptop)'), el('pre', undefined, s.maskedPreview));
     body.append(d);
   }
   const row = el('div', 'row tight');
