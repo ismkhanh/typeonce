@@ -1,0 +1,26 @@
+Jordan Rivera
+Senior Android Engineer
+jordan.rivera@example.com | +971 50 000 1234 | Dubai, United Arab Emirates
+linkedin.com/in/jordan-rivera-demo | github.com/jordan-rivera-demo
+
+SUMMARY
+Android engineer with 8 years of experience building large consumer apps in Kotlin. Led identity and payments features used by millions of people. Comfortable owning a feature from design review to release, and mentoring other engineers.
+
+EXPERIENCE
+Senior Android Engineer, RideNow (ride hailing), Dubai | 2022 - present
+- Led the login and account security team's Android work: passkeys, one-tap sign in, account recovery.
+- Cut sign-in drop-off by 18% with a redesigned flow in Jetpack Compose.
+- Mentored 4 engineers; ran the Android code review guild.
+
+Android Engineer, ChatWorks (team collaboration app), remote | 2019 - 2022
+- Built meeting and calling features in Kotlin for an app with 50M+ installs.
+- Moved the app's call screen to Jetpack Compose; cut its crash rate by 40%.
+
+Android Developer, PhoneCo (consumer electronics) | 2017 - 2019
+- Built system apps and a camera feature for a phone sold in 20+ countries.
+
+SKILLS
+Kotlin, Jetpack Compose, Coroutines, Kotlin Multiplatform, Android SDK, Clean Architecture, Gradle, Payments, Authentication, CI/CD
+
+EDUCATION
+B.Sc. Computer Science, Gulf University of Technology, 2017

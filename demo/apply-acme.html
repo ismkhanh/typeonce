@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Senior Android Engineer at Acme Mobility</title>
+    <meta property="og:site_name" content="Acme Mobility Careers" />
+    <link rel="stylesheet" href="demo.css" />
+  </head>
+  <body>
+    <div class="banner">Demo page for TypeOnce. Nothing is submitted. <a href="index.html">All demo pages</a></div>
+    <main class="wrap">
+      <div class="card">
+        <h1 data-job-title>Senior Android Engineer</h1>
+        <p class="muted"><span data-company>Acme Mobility</span> &middot; Dubai, UAE &middot; Hybrid</p>
+        <div class="job-description">
+          <p>Acme Mobility builds the apps that millions of drivers use to pay tolls and park across the city. We are looking for a Senior Android Engineer to lead features end to end in Kotlin.</p>
+          <p><strong>What you will do</strong></p>
+          <ul>
+            <li>Build new features in Kotlin and Jetpack Compose for apps with millions of users.</li>
+            <li>Own app quality: performance, crash rate and accessibility.</li>
+            <li>Mentor engineers and review code.</li>
+            <li>Work with design and product on payment and identity flows.</li>
+          </ul>
+          <p><strong>What you bring</strong></p>
+          <ul>
+            <li>6+ years of Android development.</li>
+            <li>Strong Kotlin, coroutines, Jetpack Compose.</li>
+            <li>Experience with payments, login or identity is a plus.</li>
+            <li>Kotlin Multiplatform experience is a bonus.</li>
+          </ul>
+        </div>
+      </div>
+
+      <form class="card" id="apply" onsubmit="event.preventDefault(); document.getElementById('done').hidden = false;">
+        <h2>Apply</h2>
+        <div class="grid">
+          <div><label for="fn">First name</label><input id="fn" name="first_name" type="text" autocomplete="given-name" /></div>
+          <div><label for="ln">Last name</label><input id="ln" name="last_name" type="text" autocomplete="family-name" /></div>
+          <div><label for="em">Email</label><input id="em" name="email" type="email" /></div>
+          <div><label for="ph">Phone</label><input id="ph" name="phone" type="tel" /></div>
+        </div>
+        <label for="li">LinkedIn profile URL</label>
+        <input id="li" name="linkedin" type="url" />
+        <label for="city">City</label>
+        <input id="city" name="city" type="text" />
+        <label for="notice">How soon can you join?</label>
+        <input id="notice" name="notice" type="text" />
+        <label for="yrs">Years of Android experience</label>
+        <select id="yrs" name="years">
+          <option value="">Select...</option>
+          <option value="0-2">Less than 2 years</option>
+          <option value="2-5">2-5 years</option>
+          <option value="6-10">6-10 years</option>
+          <option value="10+">10+ years</option>
+        </select>
+        <fieldset class="radios">
+          <legend>Are you authorized to work in the UAE?</legend>
+          <label><input type="radio" name="auth" value="yes" /> Yes</label>
+          <label><input type="radio" name="auth" value="no" /> No</label>
+        </fieldset>
+        <label for="setup">Preferred work setup</label>
+        <input id="setup" name="work_setup" type="text" placeholder="Remote, hybrid or on-site" />
+        <label for="why">Why are you a top applicant for this role?</label>
+        <textarea id="why" name="why" rows="6" maxlength="1500"></textarea>
+        <button type="submit">Submit application</button>
+        <p id="done" class="done" hidden>Submitted (demo only, nothing was sent).</p>
+      </form>
+    </main>
+  </body>
+</html>

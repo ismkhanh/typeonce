@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Staff Mobile Engineer at Nimbus Pay</title>
+    <meta property="og:site_name" content="Nimbus Pay" />
+    <link rel="stylesheet" href="demo.css" />
+  </head>
+  <body>
+    <div class="banner">Demo page for TypeOnce. Nothing is submitted. <a href="index.html">All demo pages</a></div>
+    <main class="wrap">
+      <div class="card">
+        <h1 data-job-title>Staff Mobile Engineer (Kotlin Multiplatform)</h1>
+        <p class="muted"><span data-company>Nimbus Pay</span> &middot; Abu Dhabi or remote</p>
+        <div class="job-description">
+          <p>Nimbus Pay is a payments company for small shops in the Gulf. We share one Kotlin Multiplatform codebase across Android and iOS, and we want a Staff engineer to shape it.</p>
+          <ul>
+            <li>Lead the shared KMP layer: networking, storage, payments.</li>
+            <li>Set mobile architecture and review standards.</li>
+            <li>Ship secure login and payment flows.</li>
+            <li>8+ years in mobile; deep Kotlin; some Swift is welcome.</li>
+          </ul>
+        </div>
+      </div>
+
+      <form class="card" onsubmit="event.preventDefault(); document.getElementById('done').hidden = false;">
+        <h2>Your application</h2>
+        <label for="full">Full name</label>
+        <input id="full" name="candidate_name" type="text" />
+        <div class="grid">
+          <div><label for="mail">Email address</label><input id="mail" name="mail" type="text" /></div>
+          <div><label for="mob">Mobile number</label><input id="mob" name="mobile" type="text" /></div>
+        </div>
+        <label for="np">What is your notice period?</label>
+        <input id="np" name="np" type="text" />
+        <label for="exp">Total years of experience</label>
+        <input id="exp" name="exp" type="number" />
+        <label for="where">Are you looking for remote, hybrid or on-site work?</label>
+        <input id="where" name="where" type="text" />
+        <label for="li2">LinkedIn</label>
+        <input id="li2" name="li" type="text" />
+        <label for="city">Current city <span class="note">(this field only accepts typed text, like some real sites)</span></label>
+        <input id="city" name="city" type="text" />
+        <label for="exp-desc">Describe your most relevant work experience</label>
+        <textarea id="exp-desc" name="experience" rows="6"></textarea>
+        <label for="mot">Tell us why you want to join Nimbus Pay</label>
+        <textarea id="mot" name="motivation" rows="6"></textarea>
+        <button type="submit">Send application</button>
+        <p id="done" class="done" hidden>Submitted (demo only, nothing was sent).</p>
+      </form>
+    </main>
+    <script>
+      // Demo of a strict site: it throws away text that was not typed by a person.
+      document.getElementById('city').addEventListener('input', (e) => {
+        if (!e.isTrusted) setTimeout(() => (e.target.value = ''), 0);
+      });
+    </script>
+  </body>
+</html>
