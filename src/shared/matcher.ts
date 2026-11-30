@@ -190,6 +190,27 @@ export function matchWithoutAI(s: FieldSignals, facts: Fact[]): Match | undefine
 const OPEN_QUESTION = /\bwhy\b|\bdescribe\b|tell us (about|why|how)|what makes you|cover letter|motivation|explain|share (an|a|your)|how would you|what (interests|excites|attracts) you|top applicant|good fit|best (candidate|fit)/;
 
 /** A question that needs a written answer, not a saved value. */
+/**
+ * "How many years of experience do you have with Flutter and Dart?" asks about one skill,
+ * not total experience. Returns the skill words, or undefined for a general years question.
+ */
+export function skillYears(s: FieldSignals): string[] | undefined {
+  const text = fieldText(s);
+  if (!/\byears?\b/.test(text) || !/\b(experience|worked|working|used|using)\b/.test(text)) return undefined;
+  // The skill comes after the last "with/in/using/on": "...hands-on experience ... with Flutter and Dart".
+  const m = text.match(/.*\b(?:with|in|using|on)\s+(.+)$/);
+  if (!m) return undefined;
+  const GENERIC = new Set(['the', 'this', 'a', 'an', 'your', 'total', 'overall', 'professional', 'relevant', 'industry', 'it', 'and', 'or', 'role', 'field', 'years', 'year', 'experience', 'similar', 'same', 'such', 'position', 'job', 'company', 'do', 'you', 'have', 'has', 'with', 'in', 'on', 'using', 'of', 'hands']);
+  const words = m[1].split(' ').filter((w) => w.length > 1 && !GENERIC.has(w)).slice(0, 4);
+  return words.length ? words : undefined;
+}
+
+/** True when a saved fact is about these skill words. */
+export function factMentions(f: Fact, words: string[]): boolean {
+  const hay = normalize([f.label, ...f.aliases].join(' '));
+  return words.some((w) => new RegExp(`\\b${w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`).test(hay));
+}
+
 export function isOpenQuestion(s: FieldSignals): boolean {
   if (s.isMessageComposer || s.tag === 'select' || s.tag === 'radio') return false;
   const text = fieldText(s);

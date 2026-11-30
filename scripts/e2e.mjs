@@ -219,6 +219,15 @@ try {
   p = await fill(nimbus, '#sal');
   check('salary asked as an open question is never written by AI', /private, so no AI writes it/.test(p?.text ?? '') && (await nimbus.inputValue('#sal')) === '', p?.text?.split('\n').slice(-1)[0]);
 
+  // Years with one skill: never total years, never the job list, never a guess.
+  await nimbus.evaluate(() => {
+    const l = document.createElement('label'); l.htmlFor = 'flutter'; l.textContent = 'How many years of hands-on experience do you have with Flutter and Dart?';
+    const t = document.createElement('textarea'); t.id = 'flutter'; t.rows = 3;
+    document.querySelector('form')?.append(l, t);
+  });
+  p = await fill(nimbus, '#flutter');
+  check('years with one skill is asked, not guessed', /Only you know your years with flutter dart/.test(p?.text ?? '') && (await nimbus.inputValue('#flutter')) === '', p?.text?.split('\n').slice(-1)[0]);
+
   // A modal <dialog> (as on LinkedIn's Easy Apply) sits on the top layer: the card must go inside it.
   await nimbus.evaluate(() => {
     const d = document.createElement('dialog');

@@ -9,6 +9,8 @@ import {
   matchWithoutAI,
   patternKey,
   STANDARD_FACTS,
+  factMentions,
+  skillYears,
   similarity,
   standardFor,
 } from '../shared/matcher';
@@ -59,6 +61,19 @@ export class Engine {
     const sections = await this.vault.sections();
     const facts = [...(await this.vault.facts()), ...sectionFacts(sections)];
     if (mode === 'write') return this.writeAnswer(s, page, facts);
+
+    // "How many years with Flutter?" is about one skill: never answer with total years, never
+    // offer the job list, never let AI guess a number. Use a saved answer for that skill, or ask once.
+    const skill = skillYears(s);
+    if (skill) {
+      const m = matchWithoutAI(s, facts.filter((f) => f.key !== 'years_experience' && factMentions(f, skill)));
+      if (m && !m.derivedFrom) return this.finishWithValue(s, m.fact, m.value, m.tier, `From your Vault: ${m.fact.label}`, 'none');
+      return {
+        status: 'empty',
+        inference: 'none',
+        message: `Not in your Vault yet. Only you know your years with ${skill.join(' ')}, so TypeOnce will not guess. Type the number once. A "Save to TypeOnce" button appears, so it is ready next time.`,
+      };
+    }
 
     // A box that asks about a whole section ("Describe your experience"): let the user pick an entry.
     const pick = this.sectionChoices(s, sections);
@@ -244,13 +259,16 @@ export class Engine {
     const kind = isOpenQuestion(s) || v.length > 200 ? 'answer' : 'fact';
 
     // 1. A standard fact the pattern recognises ("How soon can you join?" is the notice period).
-    const pk = patternKey(s);
+    // Years with one skill is its own fact, never total years of experience.
+    const skill = skillYears(s);
+    const pk = skill ? undefined : patternKey(s);
     const std = pk ? standardFor(pk) : undefined;
     // 2. An existing fact with a close alias.
     let existing = pk ? facts.find((f) => f.key === pk) : undefined;
     if (!existing) {
       let best = 0;
       for (const f of facts) {
+        if (skill && (f.key === 'years_experience' || !factMentions(f, skill))) continue;
         for (const a of [f.label, ...f.aliases]) {
           const score = similarity(fieldWords, a);
           if (score >= ALIAS_THRESHOLD && score > best) {

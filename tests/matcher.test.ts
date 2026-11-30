@@ -96,3 +96,22 @@ describe('chooseOption', () => {
     expect(chooseOption('Hybrid', ['Remote', 'Hybrid', 'On-site'])).toBe('Hybrid');
   });
 });
+
+describe('years with one skill', () => {
+  it('tells a skill question from total years', async () => {
+    const { skillYears } = await import('../src/shared/matcher');
+    expect(skillYears(field({ label: 'How many years of hands-on experience do you have with Flutter and Dart?', tag: 'textarea' }))).toEqual(['flutter', 'dart']);
+    expect(skillYears(field({ label: 'Total years of experience' }))).toBeUndefined();
+    expect(skillYears(field({ label: 'Years of Android experience' }))).toBeUndefined();
+    expect(skillYears(field({ label: 'How many years of experience do you have?' }))).toBeUndefined();
+  });
+
+  it('never answers a skill question with total years', async () => {
+    const { matchWithoutAI, skillYears, factMentions } = await import('../src/shared/matcher');
+    const f = field({ label: 'How many years of experience do you have with Flutter?' });
+    const facts = [fact('years_experience', '8'), fact('flutter_years', '2', { label: 'Years with Flutter', aliases: ['how many years of experience with flutter'] })];
+    const skill = skillYears(f)!;
+    const m = matchWithoutAI(f, facts.filter((x) => x.key !== 'years_experience' && factMentions(x, skill)));
+    expect(m?.value).toBe('2');
+  });
+});
