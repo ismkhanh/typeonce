@@ -162,26 +162,51 @@ export async function runTask(task: Task, prompt: string, opts: RunOptions = {})
     generationConfig.responseSchema = schema;
     promptOptions.responseConstraint = schema;
   }
-  const model = getGenerativeModel(await getAIInstance(), {
-    mode: route.mode,
-    inCloudParams: {
-      model: route.cloud === 'strong' ? CONFIG?.cloudModel || 'gemini-3.8-flash' : CONFIG?.fastCloudModel || 'gemini-3.5-flash-lite',
-      generationConfig,
-    },
-    onDeviceParams: {
-      createOptions: {
-        expectedInputs: [{ type: 'text', languages: ['en'] }],
-        expectedOutputs: [{ type: 'text', languages: ['en'] }],
+  const ai = await getAIInstance();
+  const call = async (mode: InferenceMode, cloudModel: string) => {
+    const model = getGenerativeModel(ai, {
+      mode,
+      inCloudParams: { model: cloudModel, generationConfig },
+      onDeviceParams: {
+        createOptions: {
+          expectedInputs: [{ type: 'text', languages: ['en'] }],
+          expectedOutputs: [{ type: 'text', languages: ['en'] }],
+        },
+        promptOptions,
       },
-      promptOptions,
-    },
-  } as Parameters<typeof getGenerativeModel>[1]);
-  const result = await model.generateContent(prompt);
-  return {
-    model: route.cloud === 'strong' ? CONFIG?.cloudModel || 'gemini-3.8-flash' : CONFIG?.fastCloudModel || 'gemini-3.5-flash-lite',
-    text: result.response.text().trim(),
-    inference: (result.response.inferenceSource as Inference | undefined) ?? 'in_cloud',
+    } as Parameters<typeof getGenerativeModel>[1]);
+    const result = await model.generateContent(prompt);
+    return {
+      model: cloudModel,
+      text: result.response.text().trim(),
+      inference: (result.response.inferenceSource as Inference | undefined) ?? 'in_cloud',
+    };
   };
+
+  // Cloud-first tasks try the next cloud model when one is busy ("high demand") or refused,
+  // and only the last try may fall back to Gemini Nano on this laptop.
+  if (route.mode === InferenceMode.PREFER_IN_CLOUD || route.mode === InferenceMode.ONLY_IN_CLOUD) {
+    const models = cloudModels(route.cloud);
+    const errors: string[] = [];
+    for (let i = 0; i < models.length; i++) {
+      const last = i === models.length - 1;
+      try {
+        return await call(last ? route.mode : InferenceMode.ONLY_IN_CLOUD, models[i]);
+      } catch (e) {
+        errors.push(`${models[i]}: ${e instanceof Error ? e.message : String(e)}`);
+        if (last) throw new Error(errors.join(' | '));
+      }
+    }
+  }
+  return call(route.mode, cloudModels(route.cloud)[0]);
+}
+
+/** The cloud models to try, best first. All work without billing. */
+function cloudModels(kind: 'strong' | 'fast'): string[] {
+  const strong = CONFIG?.cloudModel || 'gemini-3.8-flash';
+  const fast = CONFIG?.fastCloudModel || 'gemini-3.5-flash-lite';
+  const list = kind === 'strong' ? [strong, 'gemini-4-hydrogen', fast] : [fast, 'gemini-4-hydrogen'];
+  return [...new Set(list)];
 }
 
 /** Chrome's Prompt API, when this page has it. */
