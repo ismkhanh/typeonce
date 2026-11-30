@@ -62,16 +62,22 @@ function shadow(): ShadowRoot {
   return root;
 }
 
+/**
+ * Above the field when there is room: Chrome's own autofill list opens below the field and is
+ * drawn over every page, so a card below would be hidden by it. Below only if there is no room.
+ */
 function place(card: HTMLElement, anchor: Element) {
   const r = anchor.getBoundingClientRect();
-  const width = Math.min(360, window.innerWidth - 16);
-  const left = Math.max(8, Math.min(r.left, window.innerWidth - width - 8));
-  card.style.left = `${left}px`;
-  const below = r.bottom + 8;
-  card.style.top = `${below}px`;
+  const width = Math.min(card.classList.contains('filled') ? 320 : 360, window.innerWidth - 16);
+  card.style.left = `${Math.max(8, Math.min(r.left, window.innerWidth - width - 8))}px`;
+  card.style.top = `${r.bottom + 8}px`;
+  card.style.visibility = 'hidden';
   requestAnimationFrame(() => {
     const h = card.getBoundingClientRect().height;
-    if (below + h > window.innerHeight - 8 && r.top - h - 8 > 8) card.style.top = `${r.top - h - 8}px`;
+    const above = r.top - h - 8;
+    if (above >= 8) card.style.top = `${above}px`;
+    else if (r.bottom + 8 + h > window.innerHeight - 8) card.style.top = `${Math.max(8, window.innerHeight - h - 8)}px`;
+    card.style.visibility = 'visible';
   });
 }
 
@@ -79,10 +85,10 @@ export function closePopover() {
   root?.querySelector('.card')?.remove();
 }
 
-function frame(anchor: Element, inference?: string): { card: HTMLElement; body: HTMLElement } {
+function frame(anchor: Element, inference?: string, extraClass?: string): { card: HTMLElement; body: HTMLElement } {
   closePopover();
   const r = shadow();
-  const card = el('div', 'card');
+  const card = el('div', extraClass ? `card ${extraClass}` : 'card');
   card.setAttribute('role', 'dialog');
   card.setAttribute('aria-label', 'TypeOnce suggestion');
   const head = el('div', 'head');
@@ -205,8 +211,7 @@ export interface FilledHandlers {
  * (if any) was used. Undo puts the old value back. It closes by itself after a few seconds.
  */
 export function showFilled(anchor: Element, s: Suggestion, h: FilledHandlers) {
-  const { card, body } = frame(anchor, s.inference);
-  card.classList.add('filled');
+  const { card, body } = frame(anchor, s.inference, 'filled');
   const head = card.querySelector('.head')!;
   head.insertBefore(el('span', 'ok', '\u2713'), head.firstChild);
   head.querySelector('.brand')!.textContent = 'Filled';
