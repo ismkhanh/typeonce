@@ -157,9 +157,12 @@ try {
   // 3. Learn once: no answer yet, the user types it, then saves it.
   p = await fill(acme, '#notice');
   check('unknown field says "Not in your Vault yet"', /Not in your Vault yet/.test(p?.text ?? ''), p?.text?.split('\n').slice(-1)[0]);
-  await acme.fill('#notice', '30 days');
-  await acme.focus('#setup'); // blur -> chip
-  await acme.waitForTimeout(300);
+  await acme.focus('#notice');
+  await acme.keyboard.type('30 days'); // real key presses: the chip appears about a second later, no blur needed
+  await acme.waitForTimeout(1300);
+  const chipWhileTyping = await acme.evaluate(() => !!document.querySelector('typeonce-ui')?.shadowRoot?.querySelector('.chip'));
+  check('"Save to TypeOnce" shows while the field still has focus', chipWhileTyping);
+  await acme.screenshot({ path: join(shots, '3a-save-chip.png') });
   const chipShown = await clickInShadow(acme, 'Save to TypeOnce');
   check('"Save to TypeOnce" chip appears after typing', chipShown);
   await acme.waitForTimeout(800);

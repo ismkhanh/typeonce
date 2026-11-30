@@ -29,7 +29,7 @@ pre { white-space: pre-wrap; max-height: 180px; overflow: auto; background: #f4f
 .spin { display: inline-block; width: 12px; height: 12px; border: 2px solid #c7c7c7; border-top-color: #1a73e8; border-radius: 50%; animation: s 0.8s linear infinite; vertical-align: -2px; margin-right: 6px; }
 @keyframes s { to { transform: rotate(360deg); } }
 .chip { position: fixed; z-index: 2147483647; background: #1a73e8; color: #fff; border: 0; border-radius: 999px;
-  padding: 5px 12px; font: 12px/1.3 system-ui, sans-serif; cursor: pointer; box-shadow: 0 4px 14px rgba(0,0,0,.2); }
+  padding: 6px 14px; font: 600 13px/1.3 system-ui, sans-serif; cursor: pointer; box-shadow: 0 4px 14px rgba(0,0,0,.2); }
 .card.filled { width: 320px; border-color: #b7dfc3; }
 .ok { width: 18px; height: 18px; border-radius: 50%; background: #137333; color: #fff; display: inline-grid; place-items: center; font-size: 11px; }
 .val { margin: 0; padding: 6px 8px; background: #f6f8f6; border-radius: 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: #3c4043; }
@@ -258,7 +258,7 @@ export function showChip(anchor: Element, label: string, onClick: () => void): (
   r.querySelector('.chip')?.remove();
   const chip = el('button', 'chip', label);
   const rect = anchor.getBoundingClientRect();
-  chip.style.top = `${Math.max(4, rect.top - 30)}px`;
+  chip.style.top = `${Math.max(4, rect.top - 34)}px`;
   chip.style.left = `${Math.max(4, Math.min(rect.right - 160, window.innerWidth - 170))}px`;
   chip.onclick = () => {
     chip.remove();

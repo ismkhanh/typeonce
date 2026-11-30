@@ -42,6 +42,15 @@ function watchForAnswer(field: Editable, signals: FieldSignals) {
   };
   field.addEventListener('change', offer);
   field.addEventListener('blur', offer);
+  // While typing: close the "Not in your Vault yet" card, and offer to save about a second
+  // after the user stops, without waiting for them to leave the field.
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  field.addEventListener('input', (e) => {
+    if (!e.isTrusted) return;
+    closePopover();
+    clearTimeout(timer);
+    timer = setTimeout(offer, 900);
+  });
 }
 
 let shortcut = 'Alt+J';

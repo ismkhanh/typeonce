@@ -107,7 +107,7 @@ export class Engine {
     return {
       status: 'empty',
       inference: 'none',
-      message: 'Not in your Vault yet. Type your answer in the field, then click "Save to TypeOnce" so it is ready next time.',
+      message: 'Not in your Vault yet. Type your answer in the field. A "Save to TypeOnce" button appears, so it is ready next time.',
     };
   }
 
