@@ -26,11 +26,19 @@ async function ensureAIHost(): Promise<void> {
 async function trigger(tabId: number, frameId?: number) {
   const cmd = (await chrome.commands.getAll()).find((c) => c.name === 'fill-field');
   const msg: TriggerMessage = { target: 'content', kind: 'trigger', shortcut: cmd?.shortcut || undefined };
+  const send = () => chrome.tabs.sendMessage(tabId, msg, frameId === undefined ? undefined : { frameId });
   try {
-    await chrome.tabs.sendMessage(tabId, msg, frameId === undefined ? undefined : { frameId });
-  } catch {
-    // The page was open before the extension loaded, so the content script is missing. Reload the tab.
-    console.warn('[TypeOnce] No content script in this tab yet. Reload the page.');
+    await send();
+  } catch (e) {
+    // The tab was open before TypeOnce was installed or reloaded, so it has no content script.
+    // The shortcut and the menu grant activeTab, so add the script now and try once more.
+    if (!/Receiving end does not exist/i.test(String(e))) return void ensureAIHost();
+    try {
+      await chrome.scripting.executeScript({ target: frameId === undefined ? { tabId } : { tabId, frameIds: [frameId] }, files: ['content.js'] });
+      await send();
+    } catch (err) {
+      console.warn('[TypeOnce] Could not reach this tab. Reload the page.', err);
+    }
   }
   // Warm the AI host while the user looks at the popover.
   void ensureAIHost();
