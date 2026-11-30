@@ -150,7 +150,9 @@ export interface RunResult {
 
 export async function runTask(task: Task, prompt: string, opts: RunOptions = {}): Promise<RunResult> {
   const route = ROUTES[task];
-  const generationConfig: Record<string, unknown> = { maxOutputTokens: route.maxOutputTokens, temperature: task === 'writeAnswer' || task === 'draftOutreach' ? 0.7 : 0.1 };
+  // Gemini counts its own thinking against maxOutputTokens, so keep room for it in the cloud.
+  // Short answers stay short through the prompt and the enum or JSON schema.
+  const generationConfig: Record<string, unknown> = { maxOutputTokens: Math.max(route.maxOutputTokens, 4096), temperature: task === 'writeAnswer' || task === 'draftOutreach' ? 0.7 : 0.1 };
   const promptOptions: Record<string, unknown> = {};
   if (opts.json) {
     generationConfig.responseMimeType = 'application/json';
@@ -176,9 +178,12 @@ export async function runTask(task: Task, prompt: string, opts: RunOptions = {})
       },
     } as Parameters<typeof getGenerativeModel>[1]);
     const result = await model.generateContent(prompt);
+    const text = result.response.text().trim();
+    // Thinking models can spend the whole token budget thinking and return nothing.
+    if (!text) throw new Error(`${cloudModel} returned an empty reply`);
     return {
       model: cloudModel,
-      text: result.response.text().trim(),
+      text,
       inference: (result.response.inferenceSource as Inference | undefined) ?? 'in_cloud',
     };
   };
