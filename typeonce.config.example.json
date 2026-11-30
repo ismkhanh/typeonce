@@ -1,0 +1,13 @@
+{
+  "firebase": {
+    "apiKey": "YOUR_API_KEY",
+    "authDomain": "YOUR_PROJECT.firebaseapp.com",
+    "projectId": "YOUR_PROJECT",
+    "storageBucket": "YOUR_PROJECT.firebasestorage.app",
+    "messagingSenderId": "000000000000",
+    "appId": "1:000000000000:web:0000000000000000"
+  },
+  "appCheckDebugToken": "",
+  "cloudModel": "gemini-3.8-flash",
+  "fastCloudModel": "gemini-3.5-flash-lite"
+}

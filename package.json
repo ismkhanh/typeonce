@@ -1,0 +1,27 @@
+{
+  "name": "typeonce",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Privacy-first job application copilot. Chrome extension on Firebase AI Logic hybrid inference (Gemini Nano on device + Gemini in the cloud).",
+  "license": "Apache-2.0",
+  "type": "module",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "watch": "node scripts/build.mjs --watch",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "zip": "node scripts/build.mjs && rm -f typeonce-extension.zip && cd dist && zip -qr ../typeonce-extension.zip .",
+    "e2e": "node scripts/build.mjs && node scripts/e2e.mjs"
+  },
+  "dependencies": {
+    "firebase": "^13.4.0",
+    "pdfjs-dist": "^6.5.438"
+  },
+  "devDependencies": {
+    "@types/chrome": "^0.3.9",
+    "@types/node": "^26.6.11",
+    "esbuild": "^0.28.2",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2"
+  }
+}
